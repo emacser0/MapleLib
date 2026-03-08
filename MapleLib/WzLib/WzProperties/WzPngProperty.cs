@@ -555,6 +555,10 @@ namespace MapleLib.WzLib.WzProperties
 
                 ushort header = reader.ReadUInt16();
                 listWzUsed = header != 0x9C78 && header != 0xDA78 && header != 0x0178 && header != 0x5E78;
+                // Edge case: first 2 bytes may coincidentally match a zlib magic while the data is
+                // actually in listWz block format. Validate the block structure to override if needed.
+                if (!listWzUsed && IsListWzBlockFormat(rawImageBytes))
+                    listWzUsed = true;
                 if (!listWzUsed)
                 {
                     zlib = new DeflateStream(reader.BaseStream, CompressionMode.Decompress);
@@ -670,6 +674,24 @@ namespace MapleLib.WzLib.WzProperties
                 }
             }
             return null;
+        }
+
+        /// <summary>
+        /// Returns true if the byte array is structured as a sequence of listWz encrypted blocks:
+        /// [int32 blockSize][blockSize bytes] repeated, consuming all bytes exactly.
+        /// Used to detect cases where the first 2 bytes accidentally match a zlib magic value.
+        /// </summary>
+        private static bool IsListWzBlockFormat(byte[] data)
+        {
+            int pos = 0;
+            while (pos < data.Length)
+            {
+                if (pos + 4 > data.Length) return false;
+                int blockSize = BitConverter.ToInt32(data, pos);
+                if (blockSize <= 0 || pos + 4 + blockSize > data.Length) return false;
+                pos += 4 + blockSize;
+            }
+            return pos == data.Length;
         }
 
         internal void CompressPng(Bitmap bmp)

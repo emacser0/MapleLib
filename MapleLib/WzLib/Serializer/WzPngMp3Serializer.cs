@@ -1,6 +1,7 @@
 ﻿using MapleLib.WzLib.WzProperties;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
@@ -93,7 +94,10 @@ namespace MapleLib.WzLib.Serializer
 
                 string path = outPath + EscapeInvalidFilePathNames(currObj.Name) + ".png";
 
-                bmp.Save(path);
+                if (bmp != null)
+                    bmp.Save(path);
+                else
+                    Debug.WriteLine($"[WzPngMp3Serializer] Skipping null bitmap: {path}");
                 //curr++;
             }
             else if (currObj is WzBinaryProperty binProperty)
